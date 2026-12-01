@@ -24,6 +24,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y extra-cmake-modules gettext
       - uses: gradle/actions/setup-gradle@v6
+      - name: Verify approved mascot PNG resources
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct, zlib
+          for name in ('milk_tea_puppy_art.png', 'milk_tea_keyboard_motion.png'):
+              p = pathlib.Path('app/src/main/res/drawable-nodpi') / name
+              data = p.read_bytes()
+              assert data[:8] == b'\x89PNG\r\n\x1a\n', name
+              pos = 8
+              seen_end = False
+              compressed = bytearray()
+              while pos + 12 <= len(data):
+                  n = struct.unpack_from('>I', data, pos)[0]
+                  tag = data[pos+4:pos+8]
+                  chunk = data[pos+8:pos+8+n]
+                  crc = struct.unpack_from('>I', data, pos+8+n)[0]
+                  assert zlib.crc32(tag + chunk) == crc, name
+                  if tag == b'IHDR':
+                      assert struct.unpack_from('>II', chunk) == (440, 300), name
+                  if tag == b'IDAT':
+                      compressed.extend(chunk)
+                  pos += 12+n
+                  if tag == b'IEND':
+                      seen_end = True
+                      break
+              assert seen_end and pos == len(data) and zlib.decompress(compressed), name
+              print(name, 'verified', len(data), 'bytes')
+          PY
       - name: Build signed debug APK
         run: ./gradlew :app:assembleDebug -PbuildABI=arm64-v8a
       - uses: actions/upload-artifact@v7

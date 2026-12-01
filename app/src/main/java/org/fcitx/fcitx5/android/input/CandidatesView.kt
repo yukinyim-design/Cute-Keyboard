@@ -7,6 +7,7 @@ package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.graphics.Canvas
 import android.graphics.Typeface
 import android.view.MotionEvent
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -66,6 +67,26 @@ class CandidatesView(
     private val scale get() = skinScale / 100f
     private fun scaledDp(value: Int) = dp((value * scale).roundToInt())
     private val mascot = MilkTeaMascotView(ctx).apply { id = View.generateViewId() }
+    private val panelBand = GradientDrawable(
+        GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(Color.rgb(255, 248, 234), Color.rgb(250, 222, 187))
+    ).apply {
+        cornerRadius = scaledDp(windowRadius.coerceAtLeast(26)).toFloat()
+        setStroke(scaledDp(1).coerceAtLeast(1), Color.rgb(235, 184, 145))
+    }
+
+    private fun wordPill(radius: Int) = GradientDrawable().apply {
+        setColor(Color.rgb(255, 250, 242))
+        cornerRadius = scaledDp(radius).toFloat()
+        setStroke(scaledDp(1).coerceAtLeast(1), Color.rgb(241, 205, 177))
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val bandHeight = (candidatesUi.root.height + paddingBottom * 2).coerceAtLeast(scaledDp(42))
+        panelBand.setBounds(0, (height - bandHeight).coerceAtLeast(0), width, height)
+        panelBand.draw(canvas)
+    }
 
     fun animatePhysicalKey(keyCode: Int) { mascot.pressKey(keyCode) }
     fun observeMascotPointer(event: MotionEvent) { mascot.observePointer(event) }
@@ -152,6 +173,7 @@ class CandidatesView(
         preeditUi.update(inputPanel)
         preeditUi.root.visibility = if (preeditUi.visible) VISIBLE else GONE
         candidatesUi.update(paged, orientation)
+        invalidate()
         if (evaluateVisibility()) {
             visibility = VISIBLE
         } else {
@@ -235,35 +257,38 @@ class CandidatesView(
 
         minWidth = scaledDp(windowMinWidth)
         padding = scaledDp(windowPadding.coerceAtLeast(6))
-        background = GradientDrawable().apply {
-            setColor(Color.rgb(255, 243, 229))
-            setStroke(scaledDp(1).coerceAtLeast(1), Color.rgb(231, 190, 155))
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = scaledDp(windowRadius.coerceAtLeast(20)).toFloat()
-        }
-        clipToOutline = true
-        outlineProvider = ViewOutlineProvider.BACKGROUND
+        // The puppy sits above the bottom pill, like the approved V0.9 design.
+        setWillNotDraw(false)
+        clipToOutline = false
+        preeditUi.root.background = wordPill(14)
+        candidatesUi.root.background = wordPill(22)
+        candidatesUi.root.setPadding(scaledDp(3), scaledDp(2), scaledDp(3), scaledDp(2))
         val petFactor = scale * petScale / 100f
         val availableDp = context.resources.configuration.screenWidthDp.coerceAtLeast(160)
         val petWidth = (150 * petFactor).roundToInt().coerceAtMost((availableDp * 0.38f).roundToInt())
         val petHeight = (petWidth * 104f / 150f).roundToInt()
-        val textWidth = (380 * scale).roundToInt()
-            .coerceAtMost((availableDp - petWidth - 24).coerceAtLeast(64))
+        val textWidth = (475 * scale).roundToInt()
+            .coerceAtMost((availableDp - petWidth - 36).coerceAtLeast(64))
         // Measure the text and artwork as separate children, avoiding a wrap-content
         // dependency cycle between the candidate list and the mascot.
         val textColumn = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             addView(preeditUi.root, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = scaledDp(3)
+                marginStart = scaledDp(8)
+            })
             addView(candidatesUi.root, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.BOTTOM
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             addView(textColumn, LinearLayout.LayoutParams(dp(textWidth), ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(mascot, LinearLayout.LayoutParams(dp(petWidth), dp(petHeight)))
+            addView(mascot, LinearLayout.LayoutParams(dp(petWidth), dp(petHeight)).apply {
+                marginStart = scaledDp(4)
+            })
         }
         add(row, lParams(wrapContent, wrapContent) {
             topOfParent()
