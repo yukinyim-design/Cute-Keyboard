@@ -102,7 +102,13 @@ class MilkTeaMascotView(context: Context) : View(context) {
         val bob = if (activeKey != null) -1.5f else 0f
         paint.style = Paint.Style.FILL
         paint.color = Color.WHITE
-        canvas.drawBitmap(bitmap, null, RectF(0f, bob, 134f, 114f + bob), paint)
+        if (bitmap != null) {
+            canvas.drawBitmap(bitmap, null, RectF(0f, bob, 134f, 114f + bob), paint)
+        } else {
+            paint.textSize = 48f
+            canvas.drawText("🐶", 30f, 65f + bob, paint)
+            fill(canvas, RectF(18f, 70f, 122f, 99f), 10f, Color.rgb(246, 214, 177))
+        }
         activeKey?.let { key ->
             val r = RectF(key)
             r.offset(0f, bob)

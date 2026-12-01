@@ -323,4 +323,5 @@
     <string name="real_size">真实尺寸 (Display.getRealSize)</string>
     <string name="cute_skin_scale">奶茶皮肤整体大小</string>
     <string name="cute_pet_scale">卡通独立大小</string>
+    <string name="cute_always_floating">始终使用悬浮候选窗口（仅实体键盘）</string>
 </resources>

@@ -323,4 +323,5 @@
     <string name="real_size">Real size (Display.getRealSize)</string>
     <string name="cute_skin_scale">Milk tea skin size</string>
     <string name="cute_pet_scale">Mascot size</string>
+    <string name="cute_always_floating">Always show floating candidates (physical keyboard only)</string>
 </resources>

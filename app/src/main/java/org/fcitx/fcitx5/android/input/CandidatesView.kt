@@ -19,6 +19,8 @@ import android.view.ViewTreeObserver.OnGlobalLayoutListener
 import android.view.ViewTreeObserver.OnPreDrawListener
 import android.view.WindowInsets
 import android.widget.TextView
+import android.widget.LinearLayout
+import android.view.Gravity
 import androidx.annotation.Size
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.FcitxEvent
@@ -166,15 +168,19 @@ class CandidatesView(
             return
         }
         val (parentWidth, parentHeight) = parentSize
-        if (parentWidth <= 0 || parentHeight <= 0) {
+        if (!parentWidth.isFinite() || !parentHeight.isFinite() || parentWidth <= 0 || parentHeight <= 0) {
             // panic, bail
             translationX = 0f
             translationY = 0f
             return
         }
-        val (horizontal, bottom, top) = anchorPosition
+        val (rawHorizontal, rawBottom, rawTop) = anchorPosition
+        val horizontal = if (rawHorizontal.isFinite()) rawHorizontal else 0f
+        val bottom = if (rawBottom.isFinite()) rawBottom else parentHeight
+        val top = if (rawTop.isFinite()) rawTop else bottom
         val w: Int = width
         val h: Int = height
+        if (w <= 0 || h <= 0) return
         val selfWidth = w.toFloat()
         val selfHeight = h.toFloat()
         val tX: Float = if (layoutDirection == LAYOUT_DIRECTION_RTL) {
@@ -238,23 +244,30 @@ class CandidatesView(
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
         val petFactor = scale * petScale / 100f
-        add(mascot, lParams(dp((150 * petFactor).roundToInt()), dp((104 * petFactor).roundToInt())) {
-            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-            topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-            bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-        })
-        add(preeditUi.root, lParams(wrapContent, wrapContent) {
+        val availableDp = context.resources.configuration.screenWidthDp.coerceAtLeast(160)
+        val petWidth = (150 * petFactor).roundToInt().coerceAtMost((availableDp * 0.38f).roundToInt())
+        val petHeight = (petWidth * 104f / 150f).roundToInt()
+        val textWidth = (380 * scale).roundToInt()
+            .coerceAtMost((availableDp - petWidth - 24).coerceAtLeast(64))
+        // Measure the text and artwork as separate children, avoiding a wrap-content
+        // dependency cycle between the candidate list and the mascot.
+        val textColumn = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(preeditUi.root, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(candidatesUi.root, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
+            addView(textColumn, LinearLayout.LayoutParams(dp(textWidth), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(mascot, LinearLayout.LayoutParams(dp(petWidth), dp(petHeight)))
+        }
+        add(row, lParams(wrapContent, wrapContent) {
             topOfParent()
             startOfParent()
-            endToStart = mascot.id
-            horizontalBias = 0f
-            constrainedWidth = true
-        })
-        add(candidatesUi.root, lParams(matchConstraints, wrapContent) {
-            matchConstraintMinWidth = wrapContent
-            below(preeditUi.root)
-            startOfParent()
-            endToStart = mascot.id
             bottomOfParent()
         })
 

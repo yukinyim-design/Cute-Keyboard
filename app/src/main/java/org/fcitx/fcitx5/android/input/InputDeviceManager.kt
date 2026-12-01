@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.input
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -66,6 +67,15 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
 
     private var candidatesViewMode by AppPrefs.getInstance().candidates.mode
 
+    private fun hasPhysicalKeyboard(): Boolean = InputDevice.getDeviceIds().any { id ->
+        val device = InputDevice.getDevice(id)
+        device != null && !device.isVirtual && device.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC
+    }
+
+    private fun isTypingKey(e: KeyEvent): Boolean = e.unicodeChar != 0 ||
+        e.keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z ||
+        e.keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9
+
     fun notifyOnStartInput(attribute: EditorInfo) {
         isNullInputType = attribute.isTypeNull()
     }
@@ -78,7 +88,8 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         isNullInputType = info.isTypeNull()
         isVirtualKeyboard = when (candidatesViewMode) {
             FloatingCandidatesMode.SystemDefault -> service.superEvaluateInputViewShown()
-            FloatingCandidatesMode.InputDevice -> isVirtualKeyboard
+            FloatingCandidatesMode.InputDevice -> if (hasPhysicalKeyboard()) false else isVirtualKeyboard
+            FloatingCandidatesMode.AlwaysFloating -> false
             FloatingCandidatesMode.Disabled -> true
         }
         return isVirtualKeyboard
@@ -90,7 +101,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
     fun evaluateOnKeyDown(e: KeyEvent, service: FcitxInputMethodService): Boolean {
         if (startedInputView) {
             // filter out back/home/volume buttons and combination keys
-            if (e.unicodeChar != 0) {
+            if (isTypingKey(e)) {
                 // evaluate virtual keyboard visibility when pressing physical keyboard while InputView visible
                 evaluateOnKeyDownInner(service)
             }
@@ -99,7 +110,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         } else {
             // force show InputView when focusing on text input (likely inputType is not TYPE_NULL)
             // and pressing any digit/letter/punctuation key on physical keyboard
-            val showInputView = !isNullInputType && e.unicodeChar != 0
+            val showInputView = !isNullInputType && isTypingKey(e)
             if (showInputView) {
                 evaluateOnKeyDownInner(service)
             }
@@ -110,7 +121,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
     private fun evaluateOnKeyDownInner(service: FcitxInputMethodService) {
         isVirtualKeyboard = when (candidatesViewMode) {
             FloatingCandidatesMode.SystemDefault -> service.superEvaluateInputViewShown()
-            FloatingCandidatesMode.InputDevice -> false
+            FloatingCandidatesMode.InputDevice, FloatingCandidatesMode.AlwaysFloating -> false
             FloatingCandidatesMode.Disabled -> true
         }
     }
@@ -119,7 +130,9 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         if (!startedInputView) return
         isVirtualKeyboard = when (candidatesViewMode) {
             FloatingCandidatesMode.SystemDefault -> service.superEvaluateInputViewShown()
-            else -> true
+            FloatingCandidatesMode.AlwaysFloating -> false
+            FloatingCandidatesMode.InputDevice -> !hasPhysicalKeyboard()
+            FloatingCandidatesMode.Disabled -> true
         }
     }
 
@@ -127,9 +140,10 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
         if (!startedInputView) return
         isVirtualKeyboard = when (candidatesViewMode) {
             FloatingCandidatesMode.SystemDefault -> service.superEvaluateInputViewShown()
+            FloatingCandidatesMode.AlwaysFloating -> false
             FloatingCandidatesMode.InputDevice ->
-                // switch to virtual keyboard on touch screen events, otherwise preserve current mode
-                if (toolType == MotionEvent.TOOL_TYPE_FINGER || toolType == MotionEvent.TOOL_TYPE_STYLUS) true else isVirtualKeyboard
+                if (hasPhysicalKeyboard()) false
+                else if (toolType == MotionEvent.TOOL_TYPE_FINGER || toolType == MotionEvent.TOOL_TYPE_STYLUS) true else isVirtualKeyboard
             FloatingCandidatesMode.Disabled -> true
         }
     }

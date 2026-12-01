@@ -318,4 +318,5 @@
     <string name="preferred_voice_input">首選語音輸入</string>
     <string name="cute_skin_scale">奶茶皮膚整體大小</string>
     <string name="cute_pet_scale">卡通獨立大小</string>
+    <string name="cute_always_floating">一律使用懸浮候選視窗（僅實體鍵盤）</string>
 </resources>
