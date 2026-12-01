@@ -98,13 +98,14 @@ class MilkTeaMascotView(context: Context) : View(context) {
         }
         val x = event.x
         val y = event.y
-        mouseX = ((x - (lastX ?: x)) * 0.12f).coerceIn(-4f, 4f)
-        mouseY = ((y - (lastY ?: y)) * 0.12f).coerceIn(-3f, 3f)
+        val pixelScale = resources.displayMetrics.density.coerceAtLeast(1f)
+        mouseX = (mouseX + (x - (lastX ?: x)) / pixelScale * 0.65f).coerceIn(-12f, 12f)
+        mouseY = (mouseY + (y - (lastY ?: y)) / pixelScale * 0.65f).coerceIn(-8f, 8f)
         lastX = x
         lastY = y
         mouseButtons = if (action == MotionEvent.ACTION_UP) 0 else event.buttonState
         removeCallbacks(resetMouse)
-        postDelayed(resetMouse, 180L)
+        postDelayed(resetMouse, 600L)
         invalidate()
     }
 

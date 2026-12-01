@@ -28,6 +28,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
     private fun setupCandidatesViewEvents(isVirtual: Boolean) {
         val cv = candidatesView ?: return
         cv.handleEvents = !isVirtual
+        cv.setEditorActive(startedInputView && !isVirtual && !isNullInputType)
         // hide CandidatesView when entering virtual keyboard mode,
         // but preserve the visibility when entering physical keyboard mode (in case it's empty)
         if (isVirtual) {
@@ -92,6 +93,7 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
             FloatingCandidatesMode.AlwaysFloating -> false
             FloatingCandidatesMode.Disabled -> true
         }
+        candidatesView?.setEditorActive(!isVirtualKeyboard && !isNullInputType)
         return isVirtualKeyboard
     }
 
@@ -167,5 +169,6 @@ class InputDeviceManager(private val onChange: (Boolean) -> Unit) {
 
     fun onFinishInputView() {
         startedInputView = false
+        candidatesView?.setEditorActive(false)
     }
 }

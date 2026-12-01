@@ -67,6 +67,9 @@ class CandidatesView(
     private val scale get() = skinScale / 100f
     private fun scaledDp(value: Int) = dp((value * scale).roundToInt())
     private val mascot = MilkTeaMascotView(ctx).apply { id = View.generateViewId() }
+    private lateinit var textColumn: LinearLayout
+    private var editorActive = false
+    private var idleMascot = false
     private val panelBand = GradientDrawable(
         GradientDrawable.Orientation.TOP_BOTTOM,
         intArrayOf(Color.rgb(255, 248, 234), Color.rgb(250, 222, 187))
@@ -83,6 +86,7 @@ class CandidatesView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (idleMascot) return
         val bandHeight = (candidatesUi.root.height + paddingBottom * 2).coerceAtLeast(scaledDp(42))
         panelBand.setBounds(0, (height - bandHeight).coerceAtLeast(0), width, height)
         panelBand.draw(canvas)
@@ -169,15 +173,24 @@ class CandidatesView(
                 inputPanel.auxDown.isNotEmpty()
     }
 
+    fun setEditorActive(active: Boolean) {
+        editorActive = active
+        updateUi()
+    }
+
     private fun updateUi() {
         preeditUi.update(inputPanel)
         preeditUi.root.visibility = if (preeditUi.visible) VISIBLE else GONE
         candidatesUi.update(paged, orientation)
+        val hasWords = evaluateVisibility()
+        idleMascot = editorActive && !hasWords
+        textColumn.visibility = if (idleMascot) GONE else VISIBLE
         invalidate()
-        if (evaluateVisibility()) {
+        if (editorActive) {
             visibility = VISIBLE
+            shouldUpdatePosition = true
+            requestLayout()
         } else {
-            // RecyclerView won't update its items when ancestor view is GONE
             visibility = INVISIBLE
         }
     }
@@ -212,6 +225,14 @@ class CandidatesView(
             if (horizontal + selfWidth > parentWidth) parentWidth - selfWidth else horizontal
         }
         val bottomLimit = parentHeight - bottomInsets
+        if (idleMascot) {
+            // Compact idle mascot stays away from the text, at the lower right of the editor.
+            translationX = if (layoutDirection == LAYOUT_DIRECTION_RTL) 0f else (parentWidth - selfWidth - scaledDp(12)).coerceAtLeast(0f)
+            translationY = (bottomLimit - selfHeight - scaledDp(12)).coerceAtLeast(0f)
+            touchEventReceiverWindow.showAt(translationX.roundToInt(), translationY.roundToInt(), w, h)
+            shouldUpdatePosition = false
+            return
+        }
         val bottomSpace = bottomLimit - bottom
         // move CandidatesView above cursor anchor, only when
         val tY: Float = if (
@@ -271,7 +292,7 @@ class CandidatesView(
             .coerceAtMost((availableDp - petWidth - 36).coerceAtLeast(64))
         // Measure the text and artwork as separate children, avoiding a wrap-content
         // dependency cycle between the candidate list and the mascot.
-        val textColumn = LinearLayout(ctx).apply {
+        textColumn = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             addView(preeditUi.root, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

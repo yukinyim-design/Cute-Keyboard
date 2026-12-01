@@ -7,6 +7,7 @@ package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
 import android.view.Gravity
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.widget.PopupWindow
@@ -24,12 +25,18 @@ class TouchEventReceiverWindow(
         }
 
         override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-            (contentView as? CandidatesView)?.observeMascotPointer(event)
+            if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+                (contentView as? CandidatesView)?.observeMascotPointer(event)
+                if (event.actionMasked != MotionEvent.ACTION_SCROLL) return true
+            }
             return super.onGenericMotionEvent(event)
         }
 
         override fun onHoverEvent(event: MotionEvent): Boolean {
-            (contentView as? CandidatesView)?.observeMascotPointer(event)
+            if (event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+                (contentView as? CandidatesView)?.observeMascotPointer(event)
+                return true
+            }
             return super.onHoverEvent(event)
         }
     }).apply {
