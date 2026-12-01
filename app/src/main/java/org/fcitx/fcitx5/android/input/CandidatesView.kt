@@ -6,6 +6,7 @@
 package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.ViewGroup
@@ -90,6 +91,7 @@ class CandidatesView(
 
     private val setupTextView: TextView.() -> Unit = {
         textSize = fontSize.toFloat()
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val v = dp(itemPaddingVertical)
         val h = dp(itemPaddingHorizontal)
         setPadding(h, v, h, v)
@@ -217,7 +219,7 @@ class CandidatesView(
         background = GradientDrawable().apply {
             setColor(theme.backgroundColor)
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(windowRadius).toFloat()
+            cornerRadius = dp(windowRadius.coerceAtLeast(14)).toFloat()
         }
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
