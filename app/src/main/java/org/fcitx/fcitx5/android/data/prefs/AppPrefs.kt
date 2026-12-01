@@ -310,6 +310,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val windowRadius =
             int(R.string.candidates_window_radius, "candidates_window_radius", 0, 0, 48, "dp")
 
+        val cuteSkinScale = int(R.string.cute_skin_scale, "cute_skin_scale", 100, 50, 150, "%", 5)
+        val cutePetScale = int(R.string.cute_pet_scale, "cute_pet_scale", 100, 50, 150, "%", 5)
+
         val itemPaddingVertical: ManagedPreference.PInt
         val itemPaddingHorizontal: ManagedPreference.PInt
 

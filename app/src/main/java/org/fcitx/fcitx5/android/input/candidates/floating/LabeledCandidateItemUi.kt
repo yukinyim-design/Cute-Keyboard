@@ -30,15 +30,15 @@ class LabeledCandidateItemUi(
     }
 
     fun update(candidate: CandidateWord, active: Boolean) {
-        val labelFg = if (active) theme.genericActiveForegroundColor else theme.candidateLabelColor
-        val fg = if (active) theme.genericActiveForegroundColor else theme.candidateTextColor
-        val altFg = if (active) theme.genericActiveForegroundColor else theme.candidateCommentColor
+        val labelFg = Color.rgb(156, 101, 67)
+        val fg = Color.rgb(113, 68, 42)
+        val altFg = Color.rgb(147, 103, 75)
         root.text = buildSpannedString {
             color(labelFg) {
                 val start = length
                 append(candidate.label)
                 if (length > start) {
-                    setSpan(TypefaceSpan("sans-serif-condensed"), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(TypefaceSpan("sans-serif-medium"), start, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
             color(fg) {
@@ -53,7 +53,7 @@ class LabeledCandidateItemUi(
                 }
             }
         }
-        val bg = if (active) theme.genericActiveBackgroundColor else Color.TRANSPARENT
+        val bg = if (active) Color.rgb(250, 213, 193) else Color.TRANSPARENT
         root.background = GradientDrawable().apply {
             setColor(bg)
             cornerRadius = 10f * ctx.resources.displayMetrics.density

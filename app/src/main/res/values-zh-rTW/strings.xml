@@ -316,4 +316,6 @@
     <string name="emoji_skin_tone_type_6">🏿 深膚色 (Type-6)</string>
     <string name="hide_unsupported_emojis">隱藏不支援的表情</string>
     <string name="preferred_voice_input">首選語音輸入</string>
+    <string name="cute_skin_scale">奶茶皮膚整體大小</string>
+    <string name="cute_pet_scale">卡通獨立大小</string>
 </resources>

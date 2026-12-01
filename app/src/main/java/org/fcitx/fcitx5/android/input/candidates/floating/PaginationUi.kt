@@ -28,7 +28,7 @@ import splitties.views.imageDrawable
 class PaginationUi(override val ctx: Context, val theme: Theme) : Ui {
 
     private fun createIcon(@DrawableRes icon: Int) = imageView {
-        imageTintList = ColorStateList.valueOf(theme.keyTextColor)
+        imageTintList = ColorStateList.valueOf(android.graphics.Color.rgb(117, 72, 43))
         imageDrawable = drawable(icon)
         scaleType = ImageView.ScaleType.CENTER_CROP
         isClickable = true

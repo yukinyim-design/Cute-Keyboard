@@ -19,7 +19,18 @@ class TouchEventReceiverWindow(
     private val window = PopupWindow(object : View(ctx) {
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(event: MotionEvent?): Boolean {
+            event?.let { (contentView as? CandidatesView)?.observeMascotPointer(it) }
             return contentView.dispatchTouchEvent(event)
+        }
+
+        override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+            (contentView as? CandidatesView)?.observeMascotPointer(event)
+            return super.onGenericMotionEvent(event)
+        }
+
+        override fun onHoverEvent(event: MotionEvent): Boolean {
+            (contentView as? CandidatesView)?.observeMascotPointer(event)
+            return super.onHoverEvent(event)
         }
     }).apply {
         // disable animation

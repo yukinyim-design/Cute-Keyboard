@@ -6,9 +6,13 @@
 package org.fcitx.fcitx5.android.input
 
 import android.annotation.SuppressLint
+import android.graphics.Color
 import android.graphics.Typeface
+import android.view.MotionEvent
+import androidx.constraintlayout.widget.ConstraintLayout
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
@@ -27,7 +31,6 @@ import org.fcitx.fcitx5.android.input.preedit.PreeditUi
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.below
 import splitties.views.dsl.constraintlayout.bottomOfParent
-import splitties.views.dsl.constraintlayout.centerHorizontally
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.matchConstraints
 import splitties.views.dsl.constraintlayout.startOfParent
@@ -55,6 +58,15 @@ class CandidatesView(
     private val fontSize by candidatesPrefs.fontSize
     private val itemPaddingVertical by candidatesPrefs.itemPaddingVertical
     private val itemPaddingHorizontal by candidatesPrefs.itemPaddingHorizontal
+
+    private val skinScale by candidatesPrefs.cuteSkinScale
+    private val petScale by candidatesPrefs.cutePetScale
+    private val scale get() = skinScale / 100f
+    private fun scaledDp(value: Int) = dp((value * scale).roundToInt())
+    private val mascot = MilkTeaMascotView(ctx).apply { id = View.generateViewId() }
+
+    fun animatePhysicalKey(keyCode: Int) { mascot.pressKey(keyCode) }
+    fun observeMascotPointer(event: MotionEvent) { mascot.observePointer(event) }
 
     private var inputPanel = FcitxEvent.InputPanelEvent.Data()
     private var paged = FcitxEvent.PagedCandidateEvent.Data.Empty
@@ -90,10 +102,11 @@ class CandidatesView(
     private val touchEventReceiverWindow = TouchEventReceiverWindow(this)
 
     private val setupTextView: TextView.() -> Unit = {
-        textSize = fontSize.toFloat()
+        textSize = fontSize * scale
+        setTextColor(Color.rgb(117, 72, 43))
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        val v = dp(itemPaddingVertical)
-        val h = dp(itemPaddingHorizontal)
+        val v = scaledDp(itemPaddingVertical)
+        val h = scaledDp(itemPaddingHorizontal)
         setPadding(h, v, h, v)
     }
 
@@ -177,10 +190,10 @@ class CandidatesView(
             bottom + selfHeight > bottomLimit   // bottom space is not enough
             && top > bottomSpace                // top space is larger than bottom
         ) top - selfHeight else bottom
-        translationX = tX
-        translationY = tY
+        translationX = if (layoutDirection == LAYOUT_DIRECTION_RTL) tX else tX.coerceAtLeast(0f)
+        translationY = tY.coerceIn(0f, (bottomLimit - selfHeight).coerceAtLeast(0f))
         // update touchEventReceiverWindow's position after CandidatesView's
-        touchEventReceiverWindow.showAt(tX.roundToInt(), tY.roundToInt(), w, h)
+        touchEventReceiverWindow.showAt(translationX.roundToInt(), translationY.roundToInt(), w, h)
         shouldUpdatePosition = false
     }
 
@@ -214,23 +227,34 @@ class CandidatesView(
         // invisible by default
         visibility = INVISIBLE
 
-        minWidth = dp(windowMinWidth)
-        padding = dp(windowPadding)
+        minWidth = scaledDp(windowMinWidth)
+        padding = scaledDp(windowPadding.coerceAtLeast(6))
         background = GradientDrawable().apply {
-            setColor(theme.backgroundColor)
+            setColor(Color.rgb(255, 243, 229))
+            setStroke(scaledDp(1).coerceAtLeast(1), Color.rgb(231, 190, 155))
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(windowRadius.coerceAtLeast(14)).toFloat()
+            cornerRadius = scaledDp(windowRadius.coerceAtLeast(20)).toFloat()
         }
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
+        val petFactor = scale * petScale / 100f
+        add(mascot, lParams(dp((150 * petFactor).roundToInt()), dp((104 * petFactor).roundToInt())) {
+            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+            bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+        })
         add(preeditUi.root, lParams(wrapContent, wrapContent) {
             topOfParent()
             startOfParent()
+            endToStart = mascot.id
+            horizontalBias = 0f
+            constrainedWidth = true
         })
         add(candidatesUi.root, lParams(matchConstraints, wrapContent) {
             matchConstraintMinWidth = wrapContent
             below(preeditUi.root)
-            centerHorizontally()
+            startOfParent()
+            endToStart = mascot.id
             bottomOfParent()
         })
 

@@ -650,6 +650,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             forceShowSelf()
         }
+        if (!inputDeviceMgr.isVirtualKeyboard) {
+            candidatesView?.animatePhysicalKey(keyCode)
+        }
         return forwardKeyEvent(event) || super.onKeyDown(keyCode, event)
     }
 
