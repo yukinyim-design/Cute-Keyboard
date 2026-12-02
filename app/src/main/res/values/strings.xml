@@ -324,4 +324,5 @@
     <string name="cute_skin_scale">Milk tea skin size</string>
     <string name="cute_pet_scale">Mascot size</string>
     <string name="cute_always_floating">Always show floating candidates (physical keyboard only)</string>
+    <string name="cute_keep_idle_mascot">Keep mascot at bottom right when composition is empty</string>
 </resources>

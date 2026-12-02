@@ -64,6 +64,7 @@ class CandidatesView(
 
     private val skinScale by candidatesPrefs.cuteSkinScale
     private val petScale by candidatesPrefs.cutePetScale
+    private val keepIdleMascot by candidatesPrefs.cuteKeepIdleMascot
     private val scale get() = skinScale / 100f
     private fun scaledDp(value: Int) = dp((value * scale).roundToInt())
     private val mascot = MilkTeaMascotView(ctx).apply { id = View.generateViewId() }
@@ -183,10 +184,10 @@ class CandidatesView(
         preeditUi.root.visibility = if (preeditUi.visible) VISIBLE else GONE
         candidatesUi.update(paged, orientation)
         val hasWords = evaluateVisibility()
-        idleMascot = editorActive && !hasWords
+        idleMascot = editorActive && !hasWords && keepIdleMascot
         textColumn.visibility = if (idleMascot) GONE else VISIBLE
         invalidate()
-        if (editorActive) {
+        if (editorActive && (hasWords || idleMascot)) {
             visibility = VISIBLE
             shouldUpdatePosition = true
             requestLayout()

@@ -312,6 +312,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
 
         val cuteSkinScale = int(R.string.cute_skin_scale, "cute_skin_scale", 100, 50, 150, "%", 5)
         val cutePetScale = int(R.string.cute_pet_scale, "cute_pet_scale", 100, 50, 150, "%", 5)
+        val cuteKeepIdleMascot = switch(R.string.cute_keep_idle_mascot, "cute_keep_idle_mascot", false)
 
         val itemPaddingVertical: ManagedPreference.PInt
         val itemPaddingHorizontal: ManagedPreference.PInt

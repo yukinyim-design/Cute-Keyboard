@@ -324,4 +324,5 @@
     <string name="cute_skin_scale">奶茶皮肤整体大小</string>
     <string name="cute_pet_scale">卡通独立大小</string>
     <string name="cute_always_floating">始终使用悬浮候选窗口（仅实体键盘）</string>
+    <string name="cute_keep_idle_mascot">右下角小狗待机显示</string>
 </resources>
